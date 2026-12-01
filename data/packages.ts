@@ -8,7 +8,7 @@ export type PackageData = {
   name: string
   description: string
   currency: Currency
-  price: number // major units (e.g., 350.99 or 65000)
+  price: number // major units (e.g., 350.99 or 36.75)
   deposit: number // major units
   displayPrice: string
   displayDeposit: string
@@ -18,6 +18,13 @@ export type PackageData = {
 }
 
 const KNOWN_CURRENCIES = ["GBP", "USD", "EUR", "NGN", "CAD", "AUD"]
+
+export const GBP_PRICING_CONVERSION = {
+  source: "XE mid-market rate",
+  sourceUrl: "https://www.xe.com/currencyconverter/convert/?Amount=1&From=NGN&To=GBP",
+  asOf: "2026-12-01T15:15:00Z",
+  ngnToGbp: 0.000565425,
+} as const
 
 const LEGACY_PACKAGE_PRICING: Record<string, { currency: string; price: number; deposit: number }> = {
   "bridal-package": { currency: "GBP", price: 350.99, deposit: 120 },
@@ -49,11 +56,11 @@ export const packages: PackageData[] = [
     id: "birthday-glam",
     name: "Birthday Glam Package",
     description: "Celebrate your special day with a luxury beauty and photography experience.",
-    currency: "NGN",
-    price: 65000,
-    deposit: 15000,
-    displayPrice: "₦65,000",
-    displayDeposit: "₦15,000",
+    currency: "GBP",
+    price: 36.75,
+    deposit: 8.48,
+    displayPrice: "£36.75",
+    displayDeposit: "£8.48",
     includes: [
       "Flawless makeup application",
       "Premium skin prep and lash styling",
@@ -68,11 +75,11 @@ export const packages: PackageData[] = [
     id: "exclusive-birthday-shoot",
     name: "Exclusive Birthday Shoot",
     description: "Makeup photography session with cinematic video and professional editing.",
-    currency: "NGN",
-    price: 60000,
-    deposit: 15000,
-    displayPrice: "₦60,000",
-    displayDeposit: "₦15,000",
+    currency: "GBP",
+    price: 33.93,
+    deposit: 8.48,
+    displayPrice: "£33.93",
+    displayDeposit: "£8.48",
     includes: [
       "30-second reel included",
       "1-2 outfit changes for variety",
