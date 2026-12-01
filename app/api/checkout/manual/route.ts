@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { sql } from "../../../../lib/db"
+import { ensureBookingPricingColumns, sql } from "../../../../lib/db"
 import { packages, normalizePackage } from "../../../../data/packages"
 import { rateLimit } from "@/lib/rateLimit"
 import { getContent } from "@/lib/content"
+import { majorToMinorUnits } from "@/lib/money"
 
 function bookingReference() {
   const now = new Date()
@@ -54,14 +55,34 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
   }
 
+  if (payType !== "deposit" && payType !== "full") {
+    return NextResponse.json({ error: "Invalid payment type" }, { status: 400 })
+  }
+
   const resolved = await resolvePackages()
   const pkg = resolved.find((p: any) => p.id === packageId)
   if (!pkg) {
     return NextResponse.json({ error: "Package not found" }, { status: 404 })
   }
 
+  if (!Number.isFinite(pkg.price) || pkg.price <= 0 || !Number.isFinite(pkg.deposit) || pkg.deposit < 0) {
+    return NextResponse.json({ error: "Package pricing is not configured" }, { status: 400 })
+  }
+
+  if (pkg.deposit > pkg.price) {
+    return NextResponse.json({ error: "Package deposit cannot exceed its price" }, { status: 400 })
+  }
+
   const amountMajor = payType === "deposit" ? pkg.deposit : pkg.price
-  const amountMinor = Math.round(amountMajor * 100)
+  if (!Number.isFinite(amountMajor) || amountMajor <= 0) {
+    return NextResponse.json({ error: "Package price is not configured" }, { status: 400 })
+  }
+
+  // Booking amounts are stored as integer minor units (pence for GBP).
+  const packagePriceMinor = majorToMinorUnits(pkg.price)
+  const depositMinor = majorToMinorUnits(pkg.deposit)
+  const amountMinor = majorToMinorUnits(amountMajor)
+  const balanceDueMinor = Math.max(packagePriceMinor - amountMinor, 0)
 
   const reference = bookingReference()
 
@@ -71,6 +92,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Database not configured" }, { status: 500 })
     }
 
+    await ensureBookingPricingColumns()
+
     await sql`
       INSERT INTO bookings (
         reference,
@@ -78,6 +101,9 @@ export async function POST(request: NextRequest) {
         package_name,
         currency,
         amount_paid,
+        package_price,
+        deposit_amount,
+        balance_due,
         pay_type,
         appointment_date,
         time_window,
@@ -95,6 +121,9 @@ export async function POST(request: NextRequest) {
         ${pkg.name},
         ${pkg.currency},
         ${amountMinor},
+        ${packagePriceMinor},
+        ${depositMinor},
+        ${balanceDueMinor},
         ${payType},
         ${appointmentDate},
         ${timeWindow},
@@ -109,7 +138,18 @@ export async function POST(request: NextRequest) {
       )
     `
 
-    return NextResponse.json({ reference })
+    return NextResponse.json({
+      reference,
+      summary: {
+        reference,
+        packageName: pkg.name,
+        currency: pkg.currency,
+        payType,
+        amountMinor,
+        packagePriceMinor,
+        balanceDueMinor,
+      },
+    })
   } catch (error) {
     console.error("Booking error", error)
     return NextResponse.json({ error: "Failed to create booking" }, { status: 500 })

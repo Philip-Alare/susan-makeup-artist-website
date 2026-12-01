@@ -1,3 +1,5 @@
+import { DEFAULT_CURRENCY, formatMajorMoney } from "../lib/money"
+
 export type Currency = string
 export type Availability = "UK" | "NG" | "BOTH"
 
@@ -16,6 +18,12 @@ export type PackageData = {
 }
 
 const KNOWN_CURRENCIES = ["GBP", "USD", "EUR", "NGN", "CAD", "AUD"]
+
+const LEGACY_PACKAGE_PRICING: Record<string, { currency: string; price: number; deposit: number }> = {
+  "bridal-package": { currency: "GBP", price: 350.99, deposit: 120 },
+  "birthday-glam": { currency: "NGN", price: 65000, deposit: 15000 },
+  "exclusive-birthday-shoot": { currency: "NGN", price: 60000, deposit: 15000 },
+}
 
 export const packages: PackageData[] = [
   {
@@ -78,39 +86,11 @@ export const packages: PackageData[] = [
 ]
 
 export function formatPrice(pkg: PackageData) {
-  const value = pkg.price
-  if (KNOWN_CURRENCIES.includes(pkg.currency)) {
-    try {
-      const formatter = new Intl.NumberFormat("en-GB", {
-        style: "currency",
-        currency: pkg.currency,
-        minimumFractionDigits: pkg.currency === "NGN" ? 0 : 2,
-        maximumFractionDigits: pkg.currency === "NGN" ? 0 : 2,
-      })
-      return formatter.format(value)
-    } catch {
-      // Fallback
-    }
-  }
-  // If currency is a symbol or unknown code, just prefix it
-  return `${pkg.currency}${value.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+  return formatMajorMoney(pkg.price, pkg.currency)
 }
 
 export function formatDeposit(pkg: PackageData) {
-  if (KNOWN_CURRENCIES.includes(pkg.currency)) {
-    try {
-      const formatter = new Intl.NumberFormat("en-GB", {
-        style: "currency",
-        currency: pkg.currency,
-        minimumFractionDigits: pkg.currency === "NGN" ? 0 : 2,
-        maximumFractionDigits: pkg.currency === "NGN" ? 0 : 2,
-      })
-      return formatter.format(pkg.deposit)
-    } catch {
-      // Fallback
-    }
-  }
-  return `${pkg.currency}${pkg.deposit.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+  return formatMajorMoney(pkg.deposit, pkg.currency)
 }
 
 const SYMBOL_TO_CODE: Record<string, string> = { "₦": "NGN", "£": "GBP", "$": "USD", "€": "EUR" }
@@ -132,7 +112,7 @@ function normalizeCurrency(raw: any, fallback?: string): string {
     if (KNOWN_CURRENCIES.includes(cc)) return cc
   }
   if (fallback && KNOWN_CURRENCIES.includes(fallback)) return fallback
-  return "GBP"
+  return DEFAULT_CURRENCY
 }
 
 export function normalizePackage(p: any, idx: number, defaults: PackageData[] = packages): PackageData {
@@ -164,4 +144,32 @@ export function normalizePackage(p: any, idx: number, defaults: PackageData[] = 
     availability: (p?.availability as Availability) || "BOTH",
   }
   return pkg
+}
+
+export function migrateLegacyPackagePricingContent(content: any) {
+  if (!Array.isArray(content?.packages)) return content
+
+  return {
+    ...content,
+    packages: content.packages.map((item: any) => {
+      const current = packages.find((pkg) => pkg.id === item?.id || pkg.name === item?.name)
+      const legacy = current ? LEGACY_PACKAGE_PRICING[current.id] : undefined
+      if (!current || !legacy) return item
+
+      const price = parseMoney(item?.price).amount
+      const deposit = parseMoney(item?.deposit).amount
+      const currency = normalizeCurrency(item?.currency, parseMoney(item?.price).code)
+      const isLegacyPricing =
+        currency === legacy.currency && price === legacy.price && deposit === legacy.deposit
+
+      if (!isLegacyPricing) return item
+
+      return {
+        ...item,
+        currency: current.currency,
+        price: current.price,
+        deposit: current.deposit,
+      }
+    }),
+  }
 }

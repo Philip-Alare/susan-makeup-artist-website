@@ -14,6 +14,9 @@ async function main() {
       package_name TEXT NOT NULL,
       currency TEXT NOT NULL,
       amount_paid INTEGER NOT NULL,
+      package_price INTEGER,
+      deposit_amount INTEGER,
+      balance_due INTEGER,
       pay_type TEXT NOT NULL,
       appointment_date TEXT NOT NULL,
       time_window TEXT NOT NULL,
@@ -27,6 +30,12 @@ async function main() {
       status TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `;
+  await sql`
+    ALTER TABLE bookings
+      ADD COLUMN IF NOT EXISTS package_price INTEGER,
+      ADD COLUMN IF NOT EXISTS deposit_amount INTEGER,
+      ADD COLUMN IF NOT EXISTS balance_due INTEGER;
   `;
   await sql`CREATE INDEX IF NOT EXISTS idx_bookings_status_created ON bookings(status, created_at);`;
 

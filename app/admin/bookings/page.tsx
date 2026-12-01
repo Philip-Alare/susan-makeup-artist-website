@@ -1,12 +1,17 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react"
+import { formatMinorMoney } from "@/lib/money"
 
 type Booking = {
   id: number
   reference: string
   package_name: string
   amount_paid: number
+  package_price: number | null
+  deposit_amount: number | null
+  balance_due: number | null
+  pay_type: string
   currency: string
   appointment_date: string
   time_window: string
@@ -18,12 +23,7 @@ type Booking = {
   created_at: string
 }
 
-const formatter = (amount: number, currency: string) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: currency || "GBP",
-    minimumFractionDigits: currency === "NGN" ? 0 : 2,
-  }).format(amount / 100)
+const formatter = formatMinorMoney
 
 export default function AdminBookingsPage() {
   const [password, setPassword] = useState("")
@@ -163,7 +163,12 @@ export default function AdminBookingsPage() {
                 <div>
                   <p className="text-xs uppercase tracking-[0.18em] text-[#666666]">Package</p>
                   <p className="mt-1 font-semibold text-black">{b.package_name}</p>
-                  <p className="mt-1 text-sm text-[#666666]">{formatter(b.amount_paid, b.currency)}</p>
+                  <p className="mt-1 text-sm text-[#666666]">Payment: {formatter(b.amount_paid, b.currency)}</p>
+                  <p className="text-sm text-[#666666]">
+                    {b.balance_due == null
+                      ? "Historical balance not recorded"
+                      : `Balance after payment: ${formatter(b.balance_due, b.currency)}`}
+                  </p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -219,7 +224,8 @@ export default function AdminBookingsPage() {
                 <th className="px-3 py-2">Date</th>
                 <th className="px-3 py-2">Reference</th>
                 <th className="px-3 py-2">Package</th>
-                <th className="px-3 py-2">Paid</th>
+                <th className="px-3 py-2">Payment</th>
+                <th className="px-3 py-2">Balance after payment</th>
                 <th className="px-3 py-2">When</th>
                 <th className="px-3 py-2">Location</th>
                 <th className="px-3 py-2">Client</th>
@@ -234,6 +240,9 @@ export default function AdminBookingsPage() {
                   <td className="px-3 py-2 font-mono text-xs">{b.reference}</td>
                   <td className="px-3 py-2">{b.package_name}</td>
                   <td className="px-3 py-2">{formatter(b.amount_paid, b.currency)}</td>
+                  <td className="px-3 py-2">
+                    {b.balance_due == null ? "Not recorded" : formatter(b.balance_due, b.currency)}
+                  </td>
                   <td className="px-3 py-2">
                     {b.appointment_date} • {b.time_window}
                   </td>
@@ -279,7 +288,7 @@ export default function AdminBookingsPage() {
               ))}
               {!filtered.length && (
                 <tr>
-                  <td className="px-3 py-6 text-center text-[#666666]" colSpan={9}>
+                  <td className="px-3 py-6 text-center text-[#666666]" colSpan={10}>
                     No bookings yet.
                   </td>
                 </tr>

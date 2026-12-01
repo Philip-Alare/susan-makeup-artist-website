@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import cloudinaryAssetMap from "@/data/cloudinary-asset-map.json";
+import { migrateLegacyPackagePricingContent } from "@/data/packages";
 
 const DB_URL = process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || process.env.DATABASE_URL;
 let contentTableReady: Promise<void> | null = null;
@@ -232,7 +233,9 @@ export const defaultContent: Record<string, any> = {
 };
 
 function getDefaultSection(section: string) {
-  return applyAssetMap(clone(defaultContent[section] || {}));
+  const fallback = clone(defaultContent[section] || {});
+  const migrated = section === "packages" ? migrateLegacyPackagePricingContent(fallback) : fallback;
+  return applyAssetMap(migrated);
 }
 
 async function ensureContentTable() {
@@ -296,7 +299,8 @@ export async function getContent(section: string) {
     return fallback;
   }
 
-  const mapped = applyAssetMap(stored);
+  const migrated = section === "packages" ? migrateLegacyPackagePricingContent(stored) : stored;
+  const mapped = applyAssetMap(migrated);
   if (JSON.stringify(mapped) !== JSON.stringify(stored)) {
     await sql`
       INSERT INTO site_content (section, data, updated_at)
@@ -316,7 +320,8 @@ export async function saveContent(section: string, data: any) {
 
   await ensureContentTable();
 
-  const payload = applyAssetMap(data);
+  const migrated = section === "packages" ? migrateLegacyPackagePricingContent(data) : data;
+  const payload = applyAssetMap(migrated);
 
   await sql`
     INSERT INTO site_content (section, data, updated_at)

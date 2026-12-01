@@ -7,9 +7,10 @@ import Link from "next/link"
 import { Suspense, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
 
-import { packages, type PackageData, type Currency, normalizePackage } from "../../data/packages"
+import { packages, type PackageData, normalizePackage } from "../../data/packages"
 import { useEffect } from "react"
 import { getSection } from "@/lib/api"
+import { formatMajorMoney } from "@/lib/money"
 
 type PayType = "deposit" | "full"
 
@@ -54,11 +55,7 @@ function BookingPageInner() {
   const selectedPackage = useMemo(() => list.find((p) => p.id === selected) || list[0], [selected, list])
 
   const amount = payType === "deposit" ? selectedPackage.deposit : selectedPackage.price
-  const amountLabel = new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: selectedPackage.currency,
-    minimumFractionDigits: selectedPackage.currency === "NGN" ? 0 : 2,
-  }).format(amount)
+  const amountLabel = formatMajorMoney(amount, selectedPackage.currency)
 
   async function handleSubmit(type: PayType) {
     setLoading(true)
@@ -83,6 +80,9 @@ function BookingPageInner() {
       })
       const data = await res.json()
       if (!res.ok || !data.reference) throw new Error(data.error || "Unable to create booking")
+      if (data.summary) {
+        sessionStorage.setItem(`booking-summary:${data.reference}`, JSON.stringify(data.summary))
+      }
       window.location.href = `/book/success?reference=${data.reference}&payment=manual`
     } catch (err) {
       setError(err instanceof Error ? err.message : "Booking failed")
@@ -133,19 +133,11 @@ function BookingPageInner() {
                   </div>
                   <p className="mt-1 text-sm text-[#2A2A2A]">{pkg.description}</p>
                   <p className="mt-3 text-lg font-semibold text-black">
-                    {new Intl.NumberFormat("en-GB", {
-                      style: "currency",
-                      currency: pkg.currency,
-                      minimumFractionDigits: pkg.currency === "NGN" ? 0 : 2,
-                    }).format(pkg.price)}
+                    {formatMajorMoney(pkg.price, pkg.currency)}
                   </p>
                   <p className="text-xs text-[#999999]">
                     Deposit:{" "}
-                    {new Intl.NumberFormat("en-GB", {
-                      style: "currency",
-                      currency: pkg.currency,
-                      minimumFractionDigits: pkg.currency === "NGN" ? 0 : 2,
-                    }).format(pkg.deposit)}
+                    {formatMajorMoney(pkg.deposit, pkg.currency)}
                   </p>
                 </button>
               ))}

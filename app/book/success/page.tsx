@@ -6,22 +6,33 @@ export const dynamic = "force-dynamic"
 import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { formatMinorMoney } from "@/lib/money"
 
-type Booking = {
+type BookingSummary = {
   reference: string
-  package_name: string
-  appointment_date: string
-  time_window: string
-  country: string
-  city: string
-  status: string
-  customer_name: string
+  packageName: string
+  currency: string
+  payType: "deposit" | "full"
+  amountMinor: number
+  packagePriceMinor: number
+  balanceDueMinor: number
 }
 
 function BookingSuccessInner() {
   const params = useSearchParams()
   const reference = params.get("reference")
-  const [loading, setLoading] = useState(false)
+  const [summary, setSummary] = useState<BookingSummary | null>(null)
+
+  useEffect(() => {
+    if (!reference) return
+
+    try {
+      const raw = sessionStorage.getItem(`booking-summary:${reference}`)
+      if (raw) setSummary(JSON.parse(raw))
+    } catch {
+      // Keep the reference-only confirmation when local session data is unavailable.
+    }
+  }, [reference])
 
   return (
     <div className="min-h-screen bg-white px-4 py-16">
@@ -33,6 +44,34 @@ function BookingSuccessInner() {
         <p className="mt-3 text-[#666666]">
           Your booking has been received. Please complete the bank transfer below to secure your slot.
         </p>
+
+        {summary && (
+          <div className="mt-8 rounded-lg border border-[#E5E5E5] bg-white p-6 text-black">
+            <h2 className="font-display text-xl text-black">Booking Summary</h2>
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="flex flex-col justify-between gap-1 border-b border-[#E5E5E5] pb-2 sm:flex-row">
+                <span className="text-[#666666]">Package</span>
+                <span className="font-semibold">{summary.packageName}</span>
+              </div>
+              <div className="flex flex-col justify-between gap-1 border-b border-[#E5E5E5] pb-2 sm:flex-row">
+                <span className="text-[#666666]">Payment type</span>
+                <span className="font-semibold capitalize">{summary.payType}</span>
+              </div>
+              <div className="flex flex-col justify-between gap-1 border-b border-[#E5E5E5] pb-2 sm:flex-row">
+                <span className="text-[#666666]">Package total</span>
+                <span className="font-semibold">{formatMinorMoney(summary.packagePriceMinor, summary.currency)}</span>
+              </div>
+              <div className="flex flex-col justify-between gap-1 border-b border-[#E5E5E5] pb-2 sm:flex-row">
+                <span className="text-[#666666]">Transfer now</span>
+                <span className="font-semibold">{formatMinorMoney(summary.amountMinor, summary.currency)}</span>
+              </div>
+              <div className="flex flex-col justify-between gap-1 sm:flex-row">
+                <span className="text-[#666666]">Balance after this payment</span>
+                <span className="font-semibold">{formatMinorMoney(summary.balanceDueMinor, summary.currency)}</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="mt-8 rounded-lg border border-[#E5E5E5] bg-[#F5F5F5] p-6 text-black">
           <h3 className="mb-4 font-display text-xl text-black">Bank Transfer Details</h3>

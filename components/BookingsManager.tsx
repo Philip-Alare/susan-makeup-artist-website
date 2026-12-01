@@ -2,12 +2,17 @@ import { useEffect, useMemo, useState } from "react"
 import { Card, CardHeader, CardContent } from "./Card"
 import { Button } from "./Button"
 import { RefreshCw, Filter } from "lucide-react"
+import { formatMinorMoney } from "@/lib/money"
 
 type Booking = {
   id: number
   reference: string
   package_name: string
   amount_paid: number
+  package_price: number | null
+  deposit_amount: number | null
+  balance_due: number | null
+  pay_type: string
   currency: string
   appointment_date: string
   time_window: string
@@ -19,12 +24,7 @@ type Booking = {
   created_at: string
 }
 
-const formatter = (amount: number, currency: string) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: currency || "GBP",
-    minimumFractionDigits: currency === "NGN" ? 0 : 2,
-  }).format(amount / 100)
+const formatter = formatMinorMoney
 
 export default function BookingsManager() {
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -145,6 +145,7 @@ export default function BookingsManager() {
                     <p className="text-2xl font-bold text-black">
                       {formatter(booking.amount_paid, booking.currency)}
                     </p>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Payment amount</p>
                     <p className="text-sm text-muted-foreground">{new Date(booking.created_at).toLocaleDateString()}</p>
                   </div>
                   
@@ -191,6 +192,15 @@ export default function BookingsManager() {
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Location</p>
                   <p className="font-medium text-black">{booking.city}, {booking.country}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Payment snapshot</p>
+                  <p className="font-medium capitalize text-black">{booking.pay_type}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {booking.balance_due == null
+                      ? "Historical balance not recorded"
+                      : `Balance after payment: ${formatter(booking.balance_due, booking.currency)}`}
+                  </p>
                 </div>
               </div>
             </div>

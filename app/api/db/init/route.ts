@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { sql } from "../../../../lib/db"
+import { ensureBookingPricingColumns, sql } from "../../../../lib/db"
 import { seedDefaultContent } from "@/lib/content"
 
 export async function GET() {
@@ -18,6 +18,9 @@ export async function GET() {
         package_name TEXT NOT NULL,
         currency TEXT NOT NULL,
         amount_paid INTEGER NOT NULL,
+        package_price INTEGER,
+        deposit_amount INTEGER,
+        balance_due INTEGER,
         pay_type TEXT NOT NULL,
         appointment_date TEXT NOT NULL,
         time_window TEXT NOT NULL,
@@ -32,6 +35,7 @@ export async function GET() {
         created_at TIMESTAMP DEFAULT NOW()
       );
     `
+    await ensureBookingPricingColumns()
     await sql`CREATE INDEX IF NOT EXISTS idx_bookings_status_created ON bookings(status, created_at);`
     await sql`
       CREATE TABLE IF NOT EXISTS site_content (

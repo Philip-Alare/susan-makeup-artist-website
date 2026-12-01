@@ -4,6 +4,7 @@ import { Button } from "./Button";
 import { Input, Textarea } from "./Input";
 import { ArrowLeft, Save, X, Eye, Plus, Trash2 } from "lucide-react";
 import { getSection, updateSection, uploadImage, withSite } from "@/lib/api";
+import { DEFAULT_CURRENCY } from "@/lib/money";
 
 interface TextEditorProps {
   section?: string;
@@ -629,6 +630,7 @@ export default function TextEditor({
             const list = Array.isArray(data.packages) ? data.packages : []
             const nextItem = {
               name: "",
+              currency: DEFAULT_CURRENCY,
               price: "",
                     deposit: "",
                     durationEstimate: "",
@@ -687,6 +689,18 @@ export default function TextEditor({
                         onChange={(e) => {
                           const list = Array.isArray(data.packages) ? [...data.packages] : []
                           list[idx] = { ...list[idx], description: e.target.value }
+                          const next = { ...data, packages: list }
+                          setData(next)
+                          setRawJson(JSON.stringify(next, null, 2))
+                        }}
+                      />
+                      <Input
+                        label="Currency (ISO code)"
+                        id={`package_${idx}_currency`}
+                        value={pkg.currency || DEFAULT_CURRENCY}
+                        onChange={(e) => {
+                          const list = Array.isArray(data.packages) ? [...data.packages] : []
+                          list[idx] = { ...list[idx], currency: e.target.value.toUpperCase() }
                           const next = { ...data, packages: list }
                           setData(next)
                           setRawJson(JSON.stringify(next, null, 2))
