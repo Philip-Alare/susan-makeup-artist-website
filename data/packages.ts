@@ -19,13 +19,6 @@ export type PackageData = {
 
 const KNOWN_CURRENCIES = ["GBP", "USD", "EUR", "NGN", "CAD", "AUD"]
 
-export const GBP_PRICING_CONVERSION = {
-  source: "XE mid-market rate",
-  sourceUrl: "https://www.xe.com/currencyconverter/convert/?Amount=1&From=NGN&To=GBP",
-  asOf: "2026-12-01T15:15:00Z",
-  ngnToGbp: 0.000565425,
-} as const
-
 const LEGACY_PACKAGE_PRICING: Record<string, { currency: string; price: number; deposit: number }> = {
   "bridal-package": { currency: "GBP", price: 350.99, deposit: 120 },
   "birthday-glam": { currency: "NGN", price: 65000, deposit: 15000 },
@@ -34,60 +27,75 @@ const LEGACY_PACKAGE_PRICING: Record<string, { currency: string; price: number; 
 
 export const packages: PackageData[] = [
   {
-    id: "bridal-package",
-    name: "Bridal Package",
-    description: "The ultimate all-in-one bridal experience designed to make you look and feel flawless on your wedding day.",
+    id: "destination-bridal-package",
+    name: "Destination Bridal Package",
+    description: "A luxury destination wedding beauty experience with personalised bridal preparation and wedding-day support.",
     currency: "GBP",
-    price: 350.99,
-    deposit: 120,
-    displayPrice: "£350.99",
-    displayDeposit: "£120",
+    price: 1150,
+    deposit: 575,
+    displayPrice: "£1,150",
+    displayDeposit: "£575",
     includes: [
-      "Bridal trial session tailored to your look and theme",
-      "Premium skin prep and luxury finish",
-      "3-4 hour full glam session",
-      "Professional touch-ups throughout the day",
-      "Two edited videos ideal for reels or wedding memories",
+      "Personalised bridal consultation",
+      "Luxury skin preparation",
+      "Signature luxury bridal glam",
+      "Reception glam transformation",
     ],
-    durationEstimate: "3-4 hours (wedding day)",
+    durationEstimate: "2 days",
+    availability: "BOTH",
+  },
+  {
+    id: "bridal-package",
+    name: "Bridal Bronze Package",
+    description: "A refined bridal beauty experience with personalised preparation and flawless, long-lasting wedding-day glam.",
+    currency: "GBP",
+    price: 500,
+    deposit: 250,
+    displayPrice: "£500",
+    displayDeposit: "£250",
+    includes: [
+      "Personalised bridal consultation",
+      "Professional skin preparation",
+      "Signature luxury bridal makeup",
+      "Premium luxury lashes",
+    ],
+    durationEstimate: "4 hours",
     availability: "BOTH",
   },
   {
     id: "birthday-glam",
-    name: "Birthday Glam Package",
-    description: "Celebrate your special day with a luxury beauty and photography experience.",
+    name: "Bridal Gold Package",
+    description: "A premium bridal beauty experience with flexible transformations and dedicated support throughout your celebration.",
     currency: "GBP",
-    price: 36.75,
-    deposit: 8.48,
-    displayPrice: "£36.75",
-    displayDeposit: "£8.48",
+    price: 750,
+    deposit: 375,
+    displayPrice: "£750",
+    displayDeposit: "£375",
     includes: [
-      "Flawless makeup application",
-      "Premium skin prep and lash styling",
-      "Birthday photoshoot included",
-      "High-quality edited photos",
-      "Non-refundable booking fee applies",
+      "Personalised bridal beauty consultation",
+      "Luxury skin preparation",
+      "Up to three bridal looks on the same day",
+      "Dedicated on-site touch-ups",
     ],
-    durationEstimate: "2-3 hours",
+    durationEstimate: "5 hours",
     availability: "BOTH",
   },
   {
     id: "exclusive-birthday-shoot",
-    name: "Exclusive Birthday Shoot",
-    description: "Makeup photography session with cinematic video and professional editing.",
+    name: "Bridal Diamond Package",
+    description: "The ultimate luxury bridal experience with dedicated wedding-day support and a reception glam transformation.",
     currency: "GBP",
-    price: 33.93,
-    deposit: 8.48,
-    displayPrice: "£33.93",
-    displayDeposit: "£8.48",
+    price: 850,
+    deposit: 425,
+    displayPrice: "£850",
+    displayDeposit: "£425",
     includes: [
-      "30-second reel included",
-      "1-2 outfit changes for variety",
-      "High-definition makeup finish",
-      "Five professionally edited photos",
-      "Cinematic reel for social media",
+      "Personalised bridal consultation",
+      "Signature luxury bridal makeup",
+      "Dedicated bridal-day support",
+      "Reception glam transformation",
     ],
-    durationEstimate: "2-3 hours",
+    durationEstimate: "8 hours",
     availability: "BOTH",
   },
 ]
@@ -122,11 +130,42 @@ function normalizeCurrency(raw: any, fallback?: string): string {
   return DEFAULT_CURRENCY
 }
 
+function packageForContentItem(item: any) {
+  const id = typeof item?.id === "string" ? item.id.trim() : ""
+  const direct = packages.find((pkg) => pkg.id === id)
+  if (direct) return direct
+
+  const name = String(item?.name || "").toLowerCase()
+  if (name.includes("destination") && name.includes("bridal")) return packages[0]
+  if (name.includes("bronze")) return packages.find((pkg) => pkg.id === "bridal-package")
+  if (name.includes("gold")) return packages.find((pkg) => pkg.id === "birthday-glam")
+  if (name.includes("diamond")) return packages.find((pkg) => pkg.id === "exclusive-birthday-shoot")
+  return packages.find((pkg) => pkg.name.toLowerCase() === name.trim())
+}
+
+export function cleanPackageDescription(raw: any, maxLength = 360) {
+  const cleaned = String(raw || "")
+    .replace(/#{1,6}\s*/g, " ")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1")
+    .replace(/(^|\s)[-*]\s+/g, " ")
+    .replace(/-{3,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+
+  if (cleaned.length <= maxLength) return cleaned
+  const candidate = cleaned.slice(0, maxLength)
+  const sentenceEnd = candidate.lastIndexOf(". ")
+  const cutAt = sentenceEnd >= Math.floor(maxLength * 0.55) ? sentenceEnd + 1 : maxLength
+  return `${candidate.slice(0, cutAt).trim()}…`
+}
+
 export function normalizePackage(p: any, idx: number, defaults: PackageData[] = packages): PackageData {
   const priceInfo = parseMoney(p?.price)
   const depInfo = parseMoney(p?.deposit)
-  const currency = normalizeCurrency(p?.currency, priceInfo.code)
-  const defaultPkg = defaults.find((dp) => dp.name === p?.name)
+  const currency = normalizeCurrency(priceInfo.code || depInfo.code || p?.currency)
+  const defaultPkg = defaults.find((dp) => dp.id === p?.id || dp.name === p?.name) || packageForContentItem(p)
   const id = typeof p?.id === "string" && p?.id ? p.id : (defaultPkg ? defaultPkg.id : `${String(p?.name || "Package").toLowerCase().replace(/\s+/g, "-")}-${idx}`)
   const value = typeof p?.price === "number" ? p.price : priceInfo.amount
   const depositVal = typeof p?.deposit === "number" ? p.deposit : depInfo.amount
@@ -140,7 +179,7 @@ export function normalizePackage(p: any, idx: number, defaults: PackageData[] = 
   const pkg: PackageData = {
     id,
     name: p?.name || `Package ${idx + 1}`,
-    description: p?.description || p?.note || p?.originalPrice || "",
+    description: cleanPackageDescription(p?.description || p?.note || p?.originalPrice || ""),
     currency,
     price: value,
     deposit: depositVal,
@@ -159,23 +198,71 @@ export function migrateLegacyPackagePricingContent(content: any) {
   return {
     ...content,
     packages: content.packages.map((item: any) => {
-      const current = packages.find((pkg) => pkg.id === item?.id || pkg.name === item?.name)
+      const current = packageForContentItem(item)
       const legacy = current ? LEGACY_PACKAGE_PRICING[current.id] : undefined
-      if (!current || !legacy) return item
+      if (!current) return item
 
-      const price = parseMoney(item?.price).amount
-      const deposit = parseMoney(item?.deposit).amount
-      const currency = normalizeCurrency(item?.currency, parseMoney(item?.price).code)
+      const priceInfo = parseMoney(item?.price)
+      const depositInfo = parseMoney(item?.deposit)
+      const price = priceInfo.amount
+      const deposit = depositInfo.amount
+      const storedCurrency = normalizeCurrency(item?.currency)
+      const explicitCurrency = priceInfo.code || depositInfo.code
       const isLegacyPricing =
-        currency === legacy.currency && price === legacy.price && deposit === legacy.deposit
+        !!legacy && storedCurrency === legacy.currency && price === legacy.price && deposit === legacy.deposit
 
-      if (!isLegacyPricing) return item
+      if (isLegacyPricing) {
+        return {
+          ...item,
+          id: current.id,
+          currency: current.currency,
+          price: current.price,
+          deposit: current.deposit,
+        }
+      }
+
+      if (explicitCurrency !== "GBP" && storedCurrency !== "GBP") return item
 
       return {
         ...item,
-        currency: current.currency,
-        price: current.price,
-        deposit: current.deposit,
+        id: current.id,
+        currency: "GBP",
+        price,
+        deposit,
+      }
+    }),
+  }
+}
+
+export function normalizePackagePricingForSave(content: any) {
+  if (!Array.isArray(content?.packages)) return content
+  const migrated = migrateLegacyPackagePricingContent(content)
+
+  return {
+    ...migrated,
+    packages: migrated.packages.map((item: any, index: number) => {
+      const priceInfo = parseMoney(item?.price)
+      const depositInfo = parseMoney(item?.deposit)
+      const currency = normalizeCurrency(priceInfo.code || depositInfo.code || item?.currency || "GBP")
+      if (currency !== "GBP") {
+        throw new Error(`Package ${index + 1} must use GBP (£). Convert the amount before saving.`)
+      }
+      if (!Number.isFinite(priceInfo.amount) || priceInfo.amount < 0) {
+        throw new Error(`Package ${index + 1} has an invalid price.`)
+      }
+      if (!Number.isFinite(depositInfo.amount) || depositInfo.amount < 0) {
+        throw new Error(`Package ${index + 1} has an invalid deposit.`)
+      }
+      if (depositInfo.amount > priceInfo.amount) {
+        throw new Error(`Package ${index + 1} deposit cannot exceed its price.`)
+      }
+
+      return {
+        ...item,
+        id: packageForContentItem(item)?.id || item?.id,
+        currency: "GBP",
+        price: priceInfo.amount,
+        deposit: depositInfo.amount,
       }
     }),
   }

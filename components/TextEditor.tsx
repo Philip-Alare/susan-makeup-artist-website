@@ -4,7 +4,6 @@ import { Button } from "./Button";
 import { Input, Textarea } from "./Input";
 import { ArrowLeft, Save, X, Eye, Plus, Trash2 } from "lucide-react";
 import { getSection, updateSection, uploadImage, withSite } from "@/lib/api";
-import { DEFAULT_CURRENCY } from "@/lib/money";
 
 interface TextEditorProps {
   section?: string;
@@ -630,7 +629,7 @@ export default function TextEditor({
             const list = Array.isArray(data.packages) ? data.packages : []
             const nextItem = {
               name: "",
-              currency: DEFAULT_CURRENCY,
+              currency: "GBP",
               price: "",
                     deposit: "",
                     durationEstimate: "",
@@ -682,7 +681,7 @@ export default function TextEditor({
                     </Button>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2 mt-3">
-                      <Input
+                      <Textarea
                         label="Description"
                         id={`package_${idx}_description`}
                         value={pkg.description || ""}
@@ -693,38 +692,33 @@ export default function TextEditor({
                           setData(next)
                           setRawJson(JSON.stringify(next, null, 2))
                         }}
+                        rows={8}
                       />
+                      <div className="space-y-2">
+                        <label className="block text-sm text-foreground">Currency</label>
+                        <div className="w-full rounded-lg border border-[#E5E5E5] bg-[#F5F5F5] px-4 py-2.5 text-black">
+                          GBP (£)
+                        </div>
+                      </div>
                       <Input
-                        label="Currency (ISO code)"
-                        id={`package_${idx}_currency`}
-                        value={pkg.currency || DEFAULT_CURRENCY}
-                        onChange={(e) => {
-                          const list = Array.isArray(data.packages) ? [...data.packages] : []
-                          list[idx] = { ...list[idx], currency: e.target.value.toUpperCase() }
-                          const next = { ...data, packages: list }
-                          setData(next)
-                          setRawJson(JSON.stringify(next, null, 2))
-                        }}
-                      />
-                      <Input
-                        label="Price"
+                        label="Price in GBP (£)"
                         id={`package_${idx}_price`}
                         value={pkg.price || ""}
                         onChange={(e) => {
                         const list = Array.isArray(data.packages) ? [...data.packages] : []
-                        list[idx] = { ...list[idx], price: e.target.value }
+                        list[idx] = { ...list[idx], currency: "GBP", price: e.target.value }
                         const next = { ...data, packages: list }
                         setData(next)
                         setRawJson(JSON.stringify(next, null, 2))
                       }}
                     />
                     <Input
-                      label="Deposit"
+                      label="Deposit in GBP (£)"
                       id={`package_${idx}_deposit`}
                       value={pkg.deposit || ""}
                       onChange={(e) => {
                         const list = Array.isArray(data.packages) ? [...data.packages] : []
-                        list[idx] = { ...list[idx], deposit: e.target.value }
+                        list[idx] = { ...list[idx], currency: "GBP", deposit: e.target.value }
                         const next = { ...data, packages: list }
                         setData(next)
                         setRawJson(JSON.stringify(next, null, 2))

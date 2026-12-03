@@ -43,8 +43,8 @@ export async function PUT(request: NextRequest, { params }: { params: { section:
   }
 
   try {
-    await saveContent(section, body)
-    return NextResponse.json(body, { headers: corsHeaders() })
+    const saved = await saveContent(section, body)
+    return NextResponse.json(saved, { headers: corsHeaders() })
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to save content" },

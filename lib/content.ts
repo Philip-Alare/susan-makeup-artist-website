@@ -1,6 +1,10 @@
 import { sql } from "@/lib/db";
 import cloudinaryAssetMap from "@/data/cloudinary-asset-map.json";
-import { migrateLegacyPackagePricingContent } from "@/data/packages";
+import {
+  migrateLegacyPackagePricingContent,
+  normalizePackagePricingForSave,
+  packages as packageDefaults,
+} from "@/data/packages";
 
 const DB_URL = process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || process.env.DATABASE_URL;
 let contentTableReady: Promise<void> | null = null;
@@ -31,6 +35,8 @@ function applyAssetMap<T>(value: T): T {
 
   return value;
 }
+
+const defaultPackageContent = packageDefaults.map(({ displayPrice, displayDeposit, ...pkg }) => pkg);
 
 export const defaultContent: Record<string, any> = {
   home: {
@@ -109,61 +115,7 @@ export const defaultContent: Record<string, any> = {
     ],
   },
   packages: {
-    packages: [
-      {
-        id: "bridal-package",
-        name: "Bridal Package",
-        description:
-          "The ultimate all-in-one bridal experience designed to make you look and feel flawless on your wedding day.",
-        currency: "GBP",
-        price: 350.99,
-        deposit: 120,
-        includes: [
-          "Bridal trial session tailored to your look and theme",
-          "Premium skin prep and luxury finish",
-          "3-4 hour full glam session",
-          "Two edited videos ideal for reels or wedding memories",
-        ],
-        durationEstimate: "3-4 hours (wedding day)",
-        availability: "BOTH",
-        note: "Travel worldwide by request (fees may apply).",
-      },
-      {
-        id: "birthday-glam",
-        name: "Birthday Glam Package",
-        description: "Celebrate your special day with a luxury beauty and photography experience.",
-        currency: "GBP",
-        price: 36.75,
-        deposit: 8.48,
-        includes: [
-          "Flawless makeup application",
-          "Premium skin prep and lash styling",
-          "Birthday photoshoot included",
-          "High-quality edited photos",
-        ],
-        durationEstimate: "2-3 hours",
-        availability: "BOTH",
-        note: "Booking fee applies. Photos ready within 4-5 days.",
-      },
-      {
-        id: "exclusive-birthday-shoot",
-        name: "Exclusive Birthday Shoot",
-        description: "Makeup photography session with cinematic video and professional editing.",
-        currency: "GBP",
-        price: 33.93,
-        deposit: 8.48,
-        includes: [
-          "30-second reel included",
-          "1-2 outfit changes for variety",
-          "High-definition makeup finish",
-          "Five professionally edited photos",
-          "Cinematic reel for social media",
-        ],
-        durationEstimate: "2-3 hours",
-        availability: "BOTH",
-        note: "Booking fee covers one person only.",
-      },
-    ],
+    packages: defaultPackageContent,
   },
   about: {
     about: {
@@ -320,7 +272,7 @@ export async function saveContent(section: string, data: any) {
 
   await ensureContentTable();
 
-  const migrated = section === "packages" ? migrateLegacyPackagePricingContent(data) : data;
+  const migrated = section === "packages" ? normalizePackagePricingForSave(data) : data;
   const payload = applyAssetMap(migrated);
 
   await sql`
